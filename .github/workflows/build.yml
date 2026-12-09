@@ -20,6 +20,5 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Build APK
-        run: |
-          echo "Ambiente Android preparado"
+      - name: Criar APK
+  run: gradle assembleDebug
