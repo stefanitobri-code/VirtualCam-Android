@@ -55,7 +55,6 @@ class MainActivity : ComponentActivity() {
                     imageView.visibility = View.GONE
                     videoView.visibility = View.VISIBLE
                     videoView.setVideoURI(uri)
-                    videoView.start()
                 } else {
                     videoView.stopPlayback()
                     videoView.visibility = View.GONE
@@ -103,6 +102,14 @@ class MainActivity : ComponentActivity() {
                 1f
             )
             visibility = View.GONE
+
+            val controller = MediaController(this@MainActivity)
+            controller.setAnchorView(this)
+            setMediaController(controller)
+
+            setOnPreparedListener { mediaPlayer ->
+                mediaPlayer.start()
+            }
         }
 
         val galleryButton = Button(this).apply {
