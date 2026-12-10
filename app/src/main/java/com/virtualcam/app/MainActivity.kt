@@ -75,9 +75,11 @@ class MainActivity : ComponentActivity() {
         val galleryButton = Button(this).apply {
             text = "Escolher foto da galeria"
             setOnClickListener {
-                imagePicker.launch(
-                    ActivityResultContracts.PickVisualMedia.ImageOnly
-                )
+             imagePicker.launch(
+    androidx.activity.result.PickVisualMediaRequest(
+        ActivityResultContracts.PickVisualMedia.ImageOnly
+    )
+)   
             }
         }
 
