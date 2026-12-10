@@ -2,6 +2,8 @@
 package com.virtualcam.app
 
 import android.Manifest
+import android.content.Intent
+import android.content.ClipData
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
@@ -10,7 +12,10 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.VideoView
+import android.widget.MediaController
 import androidx.activity.ComponentActivity
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
 import androidx.camera.core.CameraSelector
@@ -22,6 +27,10 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var previewView: PreviewView
     private lateinit var imageView: ImageView
+    private lateinit var videoView: VideoView
+
+    private var selectedUri: Uri? = null
+    private var selectedMimeType: String = "image/*"
 
     private val permissionLauncher =
         registerForActivityResult(
@@ -30,14 +39,29 @@ class MainActivity : ComponentActivity() {
             if (granted) startCamera()
         }
 
-    private val imagePicker =
+    private val mediaPicker =
         registerForActivityResult(
             ActivityResultContracts.PickVisualMedia()
         ) { uri: Uri? ->
+
             if (uri != null) {
-                imageView.setImageURI(uri)
+                selectedUri = uri
+                selectedMimeType =
+                    contentResolver.getType(uri) ?: "image/*"
+
                 previewView.visibility = View.GONE
-                imageView.visibility = View.VISIBLE
+
+                if (selectedMimeType.startsWith("video/")) {
+                    imageView.visibility = View.GONE
+                    videoView.visibility = View.VISIBLE
+                    videoView.setVideoURI(uri)
+                    videoView.start()
+                } else {
+                    videoView.stopPlayback()
+                    videoView.visibility = View.GONE
+                    imageView.visibility = View.VISIBLE
+                    imageView.setImageURI(uri)
+                }
             }
         }
 
@@ -72,21 +96,59 @@ class MainActivity : ComponentActivity() {
             visibility = View.GONE
         }
 
+        videoView = VideoView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+            visibility = View.GONE
+        }
+
         val galleryButton = Button(this).apply {
-            text = "Escolher foto da galeria"
+            text = "Escolher foto ou vídeo"
             setOnClickListener {
-             imagePicker.launch(
-    androidx.activity.result.PickVisualMediaRequest(
-        ActivityResultContracts.PickVisualMedia.ImageOnly
-    )
-)   
+                mediaPicker.launch(
+                    PickVisualMediaRequest(
+                        ActivityResultContracts.PickVisualMedia.ImageAndVideo
+                    )
+                )
+            }
+        }
+
+        val shareButton = Button(this).apply {
+            text = "Compartilhar mídia"
+            setOnClickListener {
+                val uri = selectedUri
+
+                if (uri != null) {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = selectedMimeType
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        clipData = ClipData.newUri(
+                            contentResolver,
+                            "Mídia VirtualCam",
+                            uri
+                        )
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+
+                    startActivity(
+                        Intent.createChooser(
+                            intent,
+                            "Compartilhar com"
+                        )
+                    )
+                }
             }
         }
 
         val cameraButton = Button(this).apply {
             text = "Voltar para câmera"
             setOnClickListener {
+                videoView.stopPlayback()
                 imageView.visibility = View.GONE
+                videoView.visibility = View.GONE
                 previewView.visibility = View.VISIBLE
                 checkCameraPermission()
             }
@@ -95,7 +157,9 @@ class MainActivity : ComponentActivity() {
         layout.addView(title)
         layout.addView(previewView)
         layout.addView(imageView)
+        layout.addView(videoView)
         layout.addView(galleryButton)
+        layout.addView(shareButton)
         layout.addView(cameraButton)
 
         setContentView(layout)
