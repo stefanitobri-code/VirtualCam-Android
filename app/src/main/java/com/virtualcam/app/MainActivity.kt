@@ -15,7 +15,6 @@ import android.widget.TextView
 import android.widget.VideoView
 import android.widget.MediaController
 import androidx.activity.ComponentActivity
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
 import androidx.camera.core.CameraSelector
@@ -41,7 +40,7 @@ class MainActivity : ComponentActivity() {
 
     private val mediaPicker =
         registerForActivityResult(
-            ActivityResultContracts.PickVisualMedia()
+            ActivityResultContracts.OpenDocument()
         ) { uri: Uri? ->
 
             if (uri != null) {
@@ -116,9 +115,7 @@ class MainActivity : ComponentActivity() {
             text = "Escolher foto ou vídeo"
             setOnClickListener {
                 mediaPicker.launch(
-                    PickVisualMediaRequest(
-                        ActivityResultContracts.PickVisualMedia.ImageAndVideo
-                    )
+                    arrayOf("image/*", "video/*")
                 )
             }
         }
